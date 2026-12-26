@@ -18,6 +18,15 @@ export function loadBudgetConfig(filePath: string): BudgetConfig {
   if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
     throw new Error("Budget config must be a JSON object.");
   }
+  for (const key of ["maxCpuInstructions", "maxReadBytes", "maxWriteBytes", "maxReadOnlyKeys", "maxReadWriteKeys"] as const) {
+    const v = parsed[key];
+    if (v !== undefined && (typeof v !== "number" || !Number.isFinite(v) || v < 0)) {
+      throw new Error(`Invalid ${key}: must be a non-negative finite number.`);
+    }
+  }
+  if (parsed.maxResourceFee !== undefined && !/^\d+$/.test(String(parsed.maxResourceFee))) {
+    throw new Error("Invalid maxResourceFee: must be a non-negative integer string.");
+  }
   return parsed;
 }
 
