@@ -2,6 +2,7 @@
 import { Networks } from "@stellar/stellar-sdk";
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { diffResources, evaluateBudget, formatBudgetReport, loadBudgetConfig } from "../budget/rules.js";
 import { decodeEnvelope } from "../decoder/envelope.js";
 import { createRpcClient, summarizeSimulation } from "../simulator/rpc.js";
@@ -46,6 +47,12 @@ function usage(): string {
 
 async function main(): Promise<void> {
   const [command, ...rest] = process.argv.slice(2);
+  if (command === "--version" || command === "-v") {
+    const pkgPath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../package.json");
+    const pkg = JSON.parse(fs.readFileSync(pkgPath, "utf-8")) as { version: string };
+    console.log(pkg.version);
+    return;
+  }
   if (!command || command === "--help" || command === "-h") {
     console.log(usage());
     return;
