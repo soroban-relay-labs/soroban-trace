@@ -8,6 +8,8 @@ export type ScValSummary =
   | { type: "vec"; items: ScValSummary[] }
   | { type: "map"; entries: Array<{ key: ScValSummary; value: ScValSummary }> }
   | { type: "error"; detail: string }
+  | { type: "contractInstance"; executable: "wasm"; wasmHash: string }
+  | { type: "contractInstance"; executable: "stellarAsset" }
   | { type: "unknown"; switchName: string };
 
 export interface LedgerKeySummary {

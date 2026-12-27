@@ -81,6 +81,17 @@ export function formatScVal(val: xdr.ScVal): ScValSummary {
       }
       return { type: "error", detail: `${kind}(${err.code().name})` };
     }
+    case "scvContractInstance": {
+      const executable = val.instance().executable();
+      if (executable.switch().name === "contractExecutableWasm") {
+        return {
+          type: "contractInstance",
+          executable: "wasm",
+          wasmHash: Buffer.from(executable.wasmHash()).toString("hex"),
+        };
+      }
+      return { type: "contractInstance", executable: "stellarAsset" };
+    }
     default:
       return { type: "unknown", switchName: sw };
   }
@@ -120,6 +131,8 @@ export function stringifyScVal(s: ScValSummary): string {
       return `{${s.entries.map((e) => `${stringifyScVal(e.key)}: ${stringifyScVal(e.value)}`).join(", ")}}`;
     case "error":
       return s.detail;
+    case "contractInstance":
+      return s.executable === "wasm" ? `instance(wasm 0x${s.wasmHash.slice(0, 16)}…)` : "instance(stellarAsset)";
     case "unknown":
       return `<${s.switchName}>`;
   }

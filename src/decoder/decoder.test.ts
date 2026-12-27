@@ -51,6 +51,19 @@ test("formatScVal decodes primitives, collections, and addresses", () => {
   assert.deepEqual(addrSummary, { type: "address", value: kp.publicKey() });
 });
 
+test("formatScVal decodes scvContractInstance executables", () => {
+  const instance = (executable: xdr.ContractExecutable) =>
+    formatScVal(xdr.ScVal.scvContractInstance(new xdr.ScContractInstance({ executable, storage: null })));
+
+  const wasm = instance(xdr.ContractExecutable.contractExecutableWasm(Buffer.alloc(32, 0xab)));
+  assert.deepEqual(wasm, { type: "contractInstance", executable: "wasm", wasmHash: "ab".repeat(32) });
+  assert.equal(stringifyScVal(wasm), "instance(wasm 0xabababababababab…)");
+
+  const asset = instance(xdr.ContractExecutable.contractExecutableStellarAsset());
+  assert.deepEqual(asset, { type: "contractInstance", executable: "stellarAsset" });
+  assert.equal(stringifyScVal(asset), "instance(stellarAsset)");
+});
+
 test("decodeEnvelope parses Soroban invokeHostFunction transaction", () => {
   const xdrStr = buildSampleSorobanTxXdr();
   const decoded = decodeEnvelope(xdrStr, Networks.TESTNET);

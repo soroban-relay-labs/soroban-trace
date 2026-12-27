@@ -31,6 +31,14 @@ test("summarizeSimulation throws on RPC or simulation error", () => {
   );
 });
 
+test("createRpcClient accepts only valid http and https URLs", () => {
+  assert.throws(() => createRpcClient({ rpcUrl: "ftp://example.com" }), /must start with http:\/\/ or https:\/\//);
+  assert.throws(() => createRpcClient({ rpcUrl: "localhost:8000" }), /must start with http:\/\/ or https:\/\//);
+  assert.throws(() => createRpcClient({ rpcUrl: "not a url" }), /not a valid URL/);
+  assert.equal(createRpcClient({ rpcUrl: "http://localhost:8000/soroban/rpc" }).rpcUrl, "http://localhost:8000/soroban/rpc");
+  assert.equal(createRpcClient({ rpcUrl: "https://example.com" }).rpcUrl, "https://example.com");
+});
+
 test("createRpcClient posts JSON-RPC getHealth payload", async () => {
   let seenBody = "";
   const mockFetch = (async (_url: string | URL | Request, init?: RequestInit) => {

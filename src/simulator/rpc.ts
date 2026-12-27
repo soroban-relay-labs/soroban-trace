@@ -33,6 +33,15 @@ export function createRpcClient(options: RpcClientOptions) {
   if (!rpcUrl || typeof rpcUrl !== "string") {
     throw new Error("rpcUrl must be a non-empty string.");
   }
+  let protocol: string;
+  try {
+    protocol = new URL(rpcUrl).protocol;
+  } catch {
+    throw new Error(`rpcUrl is not a valid URL: "${rpcUrl}".`);
+  }
+  if (protocol !== "http:" && protocol !== "https:") {
+    throw new Error(`rpcUrl must start with http:// or https://, got "${rpcUrl}".`);
+  }
   const fetchFn = options.fetchImpl ?? globalThis.fetch;
 
   async function call<T>(method: string, params?: Record<string, unknown>): Promise<T> {
