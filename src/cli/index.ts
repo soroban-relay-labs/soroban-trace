@@ -2,6 +2,7 @@
 import { Networks } from "@stellar/stellar-sdk";
 import fs from "node:fs";
 import path from "node:path";
+import { text } from "node:stream/consumers";
 import { fileURLToPath } from "node:url";
 import { diffResources, evaluateBudget, formatBudgetReport, loadBudgetConfig } from "../budget/rules.js";
 import { decodeEnvelope } from "../decoder/envelope.js";
@@ -14,7 +15,8 @@ const NETWORK_MAP: Record<string, { passphrase: string; rpcUrl: string }> = {
   futurenet: { passphrase: Networks.FUTURENET, rpcUrl: "https://rpc-futurenet.stellar.org" },
 };
 
-function readInput(target: string): string {
+async function readInput(target: string): Promise<string> {
+  if (target === "-") return (await text(process.stdin)).trim();
   if (fs.existsSync(target) && fs.statSync(target).isFile()) {
     const raw = fs.readFileSync(target, "utf-8").trim();
     if (target.endsWith(".json")) {
@@ -42,6 +44,8 @@ function usage(): string {
     "  check <xdr-or-file> --budget <soroban-budget.json> [--format text|json|markdown]",
     "  diff <baseline.json> <current.json>",
     "  init [--out soroban-budget.json]",
+    "",
+    "Pass - as <xdr-or-file> to read the XDR from stdin.",
   ].join("\n");
 }
 
@@ -74,7 +78,7 @@ async function main(): Promise<void> {
       return;
     }
     const format = getFlag(rest, "--format") ?? "json";
-    const decoded = decodeEnvelope(readInput(target), net.passphrase);
+    const decoded = decodeEnvelope(await readInput(target), net.passphrase);
     if (format === "text") {
       console.log(`Envelope: ${decoded.envelopeType} | Fee: ${decoded.fee} stroops | Ops: ${decoded.operations.length}`);
       for (const op of decoded.operations) {
@@ -99,7 +103,7 @@ async function main(): Promise<void> {
       return;
     }
     const rpcUrl = getFlag(rest, "--rpc-url") ?? net.rpcUrl;
-    const xdrStr = readInput(target);
+    const xdrStr = await readInput(target);
     const client = createRpcClient({ rpcUrl });
     const sim = await client.simulateTransaction(xdrStr);
     const summary = summarizeSimulation(sim, xdrStr, net.passphrase);
@@ -117,7 +121,7 @@ async function main(): Promise<void> {
       return;
     }
     const config = loadBudgetConfig(budgetPath);
-    const decoded = decodeEnvelope(readInput(target), net.passphrase);
+    const decoded = decodeEnvelope(await readInput(target), net.passphrase);
     const invokeOp = decoded.operations.find((op) => op.contractId && op.functionName);
     const summary: ResourceSummary = {
       cpuInstructions: decoded.footprint?.instructions ?? 0,
