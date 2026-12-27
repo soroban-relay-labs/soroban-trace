@@ -73,6 +73,7 @@ node dist/cli/index.js check fixtures/sample-invoke.json --budget fixtures/sorob
 | `--rpc-url` | Per-network default | Custom Soroban RPC URL for `simulate` |
 | `--budget` | `soroban-budget.json` | Path to JSON budget policy (`loadBudgetConfig`) |
 | `--format` | `json` / `text` | Output format (`text`, `json`, `markdown`) |
+| `--out` | stdout | Write `decode`, `simulate` or `check` output to this file |
 | `maxCpuInstructions` | `100000000` (example) | Maximum allowed CPU instructions |
 | `maxReadBytes` / `maxWriteBytes` | `131072` / `65536` | Footprint byte budgets |
 | `maxResourceFee` | `"5000000"` | Maximum resource fee in stroops (stringified `BigInt`) |

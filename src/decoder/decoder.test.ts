@@ -51,6 +51,45 @@ test("formatScVal decodes primitives, collections, and addresses", () => {
   assert.deepEqual(addrSummary, { type: "address", value: kp.publicKey() });
 });
 
+test("stringifyScVal formats vec, map, bytes, and error values", () => {
+  const text = (val: xdr.ScVal) => stringifyScVal(formatScVal(val));
+
+  assert.equal(text(xdr.ScVal.scvVec([])), "[]");
+  assert.equal(
+    text(xdr.ScVal.scvVec([xdr.ScVal.scvU32(1), xdr.ScVal.scvSymbol("a"), xdr.ScVal.scvVec([xdr.ScVal.scvBool(false)])])),
+    "[1, :a, [false]]",
+  );
+
+  const entry = (key: string, val: xdr.ScVal) => new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol(key), val });
+  assert.equal(text(xdr.ScVal.scvMap([])), "{}");
+  assert.equal(
+    text(xdr.ScVal.scvMap([entry("amount", nativeToScVal(5n, { type: "i128" })), entry("memo", xdr.ScVal.scvString("hi"))])),
+    '{:amount: 5 (i128), :memo: "hi"}',
+  );
+
+  // 16 hex characters (8 bytes) print in full; anything longer is cut there.
+  assert.equal(text(xdr.ScVal.scvBytes(Buffer.alloc(0))), "0x (0B)");
+  assert.equal(text(xdr.ScVal.scvBytes(Buffer.from("0011223344556677", "hex"))), "0x0011223344556677 (8B)");
+  assert.equal(text(xdr.ScVal.scvBytes(Buffer.from("001122334455667788", "hex"))), "0x0011223344556677… (9B)");
+
+  assert.equal(text(xdr.ScVal.scvError(xdr.ScError.sceContract(7))), "Contract(#7)");
+  assert.equal(
+    text(xdr.ScVal.scvError(xdr.ScError.sceBudget(xdr.ScErrorCode.scecExceededLimit()))),
+    "sceBudget(scecExceededLimit)",
+  );
+});
+
+test("stringifyScVal formats the remaining scalar, address, and unknown values", () => {
+  assert.equal(stringifyScVal({ type: "void" }), "void");
+  assert.equal(stringifyScVal({ type: "bool", value: true }), "true");
+  assert.equal(stringifyScVal({ type: "i32", value: -3 }), "-3");
+  for (const type of ["u64", "i64", "u128", "i128", "u256", "i256", "timepoint", "duration"] as const) {
+    assert.equal(stringifyScVal({ type, value: "9" }), `9 (${type})`);
+  }
+  assert.equal(stringifyScVal({ type: "address", value: SAMPLE_CONTRACT }), SAMPLE_CONTRACT);
+  assert.equal(stringifyScVal({ type: "unknown", switchName: "scvLedgerKeyNonce" }), "<scvLedgerKeyNonce>");
+});
+
 test("decodeEnvelope parses Soroban invokeHostFunction transaction", () => {
   const xdrStr = buildSampleSorobanTxXdr();
   const decoded = decodeEnvelope(xdrStr, Networks.TESTNET);

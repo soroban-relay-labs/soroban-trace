@@ -19,6 +19,12 @@ export interface SimulateRpcResponse {
   error?: { code: number; message: string };
 }
 
+export interface NetworkInfo {
+  friendbotUrl?: string;
+  passphrase: string;
+  protocolVersion: number | string;
+}
+
 export interface RpcClientOptions {
   rpcUrl: string;
   fetchImpl?: typeof fetch;
@@ -26,7 +32,7 @@ export interface RpcClientOptions {
 }
 
 /**
- * Minimal JSON-RPC client for Soroban RPC health, ledger, and simulation calls.
+ * Minimal JSON-RPC client for Soroban RPC health, ledger, network, and simulation calls.
  */
 export function createRpcClient(options: RpcClientOptions) {
   const { rpcUrl, timeoutMs = 15_000 } = options;
@@ -58,6 +64,7 @@ export function createRpcClient(options: RpcClientOptions) {
     rpcUrl,
     getHealth: () => call<{ result?: { status: string; latestLedger?: number } }>("getHealth"),
     getLatestLedger: () => call<{ result?: { id: string; sequence: number; protocolVersion: number } }>("getLatestLedger"),
+    getNetwork: () => call<{ result?: NetworkInfo; error?: { code: number; message: string } }>("getNetwork"),
     simulateTransaction: (transaction: string) =>
       call<SimulateRpcResponse>("simulateTransaction", { transaction }),
   };

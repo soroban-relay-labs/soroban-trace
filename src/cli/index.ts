@@ -32,14 +32,25 @@ function getFlag(args: string[], name: string): string | undefined {
   return args[idx + 1];
 }
 
+/** Prints a report to stdout, or writes it to `outPath` when --out was given. */
+function emit(report: string, outPath: string | undefined): void {
+  if (!outPath) {
+    console.log(report);
+    return;
+  }
+  const resolved = path.resolve(outPath);
+  fs.writeFileSync(resolved, `${report}\n`, "utf-8");
+  console.error(`Wrote output to ${resolved}`);
+}
+
 function usage(): string {
   return [
     "soroban-trace — Soroban XDR decoder, resource inspector, and CI budget gate",
     "",
     "Commands:",
-    "  decode <xdr-or-file> [--network testnet|mainnet|futurenet] [--format json|text]",
-    "  simulate <xdr-or-file> [--rpc-url <url>] [--network testnet|mainnet|futurenet]",
-    "  check <xdr-or-file> --budget <soroban-budget.json> [--format text|json|markdown]",
+    "  decode <xdr-or-file> [--network testnet|mainnet|futurenet] [--format json|text] [--out <file>]",
+    "  simulate <xdr-or-file> [--rpc-url <url>] [--network testnet|mainnet|futurenet] [--out <file>]",
+    "  check <xdr-or-file> --budget <soroban-budget.json> [--format text|json|markdown] [--out <file>]",
     "  diff <baseline.json> <current.json>",
     "  init [--out soroban-budget.json]",
   ].join("\n");
@@ -66,6 +77,13 @@ async function main(): Promise<void> {
     return;
   }
 
+  const outPath = getFlag(rest, "--out");
+  if (rest.includes("--out") && (!outPath || outPath.startsWith("--"))) {
+    console.error("Missing <file> after --out.");
+    process.exitCode = 2;
+    return;
+  }
+
   if (command === "decode") {
     const target = rest[0];
     if (!target) {
@@ -76,17 +94,18 @@ async function main(): Promise<void> {
     const format = getFlag(rest, "--format") ?? "json";
     const decoded = decodeEnvelope(readInput(target), net.passphrase);
     if (format === "text") {
-      console.log(`Envelope: ${decoded.envelopeType} | Fee: ${decoded.fee} stroops | Ops: ${decoded.operations.length}`);
-      for (const op of decoded.operations) {
-        console.log(`  [${op.index}] ${op.summary}`);
-      }
+      const lines = [
+        `Envelope: ${decoded.envelopeType} | Fee: ${decoded.fee} stroops | Ops: ${decoded.operations.length}`,
+        ...decoded.operations.map((op) => `  [${op.index}] ${op.summary}`),
+      ];
       if (decoded.footprint) {
-        console.log(
+        lines.push(
           `Footprint: ${decoded.footprint.readOnly.length} RO / ${decoded.footprint.readWrite.length} RW keys | ${decoded.footprint.instructions} insns`,
         );
       }
+      emit(lines.join("\n"), outPath);
     } else {
-      console.log(JSON.stringify(decoded, null, 2));
+      emit(JSON.stringify(decoded, null, 2), outPath);
     }
     return;
   }
@@ -103,7 +122,7 @@ async function main(): Promise<void> {
     const client = createRpcClient({ rpcUrl });
     const sim = await client.simulateTransaction(xdrStr);
     const summary = summarizeSimulation(sim, xdrStr, net.passphrase);
-    console.log(JSON.stringify(summary, null, 2));
+    emit(JSON.stringify(summary, null, 2), outPath);
     return;
   }
 
@@ -131,7 +150,7 @@ async function main(): Promise<void> {
       functionName: invokeOp?.functionName,
     };
     const result = evaluateBudget(summary, config);
-    console.log(formatBudgetReport(result, format));
+    emit(formatBudgetReport(result, format), outPath);
     if (!result.pass) process.exitCode = 1;
     return;
   }
@@ -150,7 +169,7 @@ async function main(): Promise<void> {
   }
 
   if (command === "init") {
-    const outPath = path.resolve(getFlag(rest, "--out") ?? "soroban-budget.json");
+    const budgetPath = path.resolve(outPath ?? "soroban-budget.json");
     const sample: BudgetConfig = {
       name: "default-soroban-budget",
       maxCpuInstructions: 100_000_000,
@@ -160,8 +179,8 @@ async function main(): Promise<void> {
       maxReadOnlyKeys: 20,
       maxReadWriteKeys: 10,
     };
-    fs.writeFileSync(outPath, JSON.stringify(sample, null, 2) + "\n", "utf-8");
-    console.log(`Wrote sample budget config to ${outPath}`);
+    fs.writeFileSync(budgetPath, JSON.stringify(sample, null, 2) + "\n", "utf-8");
+    console.log(`Wrote sample budget config to ${budgetPath}`);
     return;
   }
 
