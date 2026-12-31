@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 ## [Unreleased]
 
 ### Added
+- Single-file offline HTML trace exporter (`decode --format html`, `renderEnvelopeHtml` / `escapeHtml` in `src/cli/html.ts`) with inline responsive CSS, collapsible `<details>` sections, zero external assets, and strict HTML escaping tests.
 - Reusable composite GitHub Action (`action.yml` + `scripts/action-check.sh`) running `soroban-trace check` and exporting `pass` / `report` outputs (with markdown job summary support), verified in CI against `fixtures/sample-invoke.json`.
 - Tag-triggered release workflow (`.github/workflows/release.yml`, `v*.*.*`): verifies the tag matches `package.json`, runs lint, typecheck, tests and a tarball smoke test (`scripts/release-smoke.mjs`), then publishes with `npm publish --provenance` (dry-run only when `NPM_TOKEN` is unset).
 - Initial release of `@soroban-relay-labs/soroban-trace` with `decodeEnvelope`, `decodeFootprint`, `decodeAuthEntries`, `formatScVal`, `createRpcClient`, `summarizeSimulation`, `evaluateBudget`, `diffResources`, and the `soroban-trace` CLI.

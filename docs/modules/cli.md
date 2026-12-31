@@ -1,7 +1,17 @@
 # Module 4: CLI & Formatters (`module:cli`)
 
-Files: `src/cli/index.ts`, `src/index.ts`, `src/types.ts`.
+Files: `src/cli/index.ts`, `src/cli/html.ts`, `src/cli/html.test.ts`, `src/index.ts`, `src/types.ts`.
 Commands: `decode`, `simulate`, `check`, `diff`, `init`.
+
+## HTML trace report (`--format html`)
+
+Export a self-contained, zero-dependency HTML report from `decode` that opens offline with no external CDN assets or `<script>` tags:
+
+```bash
+soroban-trace decode fixtures/sample-invoke.json --format html > trace-report.html
+```
+
+All untrusted and decoded fields are strictly HTML-escaped; sections for operations, arguments, auth entries, and footprint keys use native collapsible `<details>` elements.
 
 ## Reading from stdin
 

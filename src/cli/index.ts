@@ -8,6 +8,7 @@ import { diffResources, evaluateBudget, formatBudgetReport, loadBudgetConfig } f
 import { decodeEnvelope } from "../decoder/envelope.js";
 import { createRpcClient, summarizeSimulation } from "../simulator/rpc.js";
 import type { BudgetConfig, ResourceSummary } from "../types.js";
+import { renderEnvelopeHtml } from "./html.js";
 
 const NETWORK_MAP: Record<string, { passphrase: string; rpcUrl: string }> = {
   testnet: { passphrase: Networks.TESTNET, rpcUrl: "https://soroban-testnet.stellar.org" },
@@ -39,7 +40,7 @@ function usage(): string {
     "soroban-trace — Soroban XDR decoder, resource inspector, and CI budget gate",
     "",
     "Commands:",
-    "  decode <xdr-or-file> [--network testnet|mainnet|futurenet] [--format json|text]",
+    "  decode <xdr-or-file> [--network testnet|mainnet|futurenet] [--format json|text|html]",
     "  simulate <xdr-or-file> [--rpc-url <url>] [--network testnet|mainnet|futurenet]",
     "  check <xdr-or-file> --budget <soroban-budget.json> [--format text|json|markdown]",
     "  diff <baseline.json> <current.json>",
@@ -79,7 +80,9 @@ async function main(): Promise<void> {
     }
     const format = getFlag(rest, "--format") ?? "json";
     const decoded = decodeEnvelope(await readInput(target), net.passphrase);
-    if (format === "text") {
+    if (format === "html") {
+      console.log(renderEnvelopeHtml(decoded, networkName));
+    } else if (format === "text") {
       console.log(`Envelope: ${decoded.envelopeType} | Fee: ${decoded.fee} stroops | Ops: ${decoded.operations.length}`);
       for (const op of decoded.operations) {
         console.log(`  [${op.index}] ${op.summary}`);
